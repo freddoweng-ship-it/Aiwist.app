@@ -1,0 +1,32 @@
+# Wist PWA — archivos de instalación
+
+Esta carpeta contiene la versión PWA de Wist 0.3.
+
+## Archivos
+- `index.html`: la aplicación.
+- `manifest.webmanifest`: nombre, colores, iconos y modo de aplicación.
+- `sw.js`: caché para abrir Wist sin conexión después de cargarla una vez.
+- `icons/`: iconos de la app.
+
+## Importante
+Para instalar una PWA, debes abrirla desde una dirección HTTPS (o `localhost` durante pruebas). Abrir `index.html` directamente desde una carpeta no activa todas las funciones PWA.
+
+## Publicarla gratis con GitHub Pages
+1. Crea o inicia sesión en GitHub.
+2. Crea un repositorio nuevo, por ejemplo `wist-app`.
+3. Sube todos los archivos de esta carpeta, conservando la carpeta `icons`.
+4. En el repositorio, entra en **Settings → Pages**.
+5. En **Build and deployment**, elige **Deploy from a branch**.
+6. Selecciona la rama `main` y la carpeta `/ (root)`, y guarda.
+7. Espera a que GitHub Pages te muestre una dirección HTTPS. Abre esa dirección en el celular y en la computadora.
+
+## Instalar
+- **Android (Chrome):** abre la dirección HTTPS y usa `Instalar app` si aparece. También puede estar en el menú ⋮ → Instalar aplicación.
+- **iPhone/iPad (Safari):** abre la dirección HTTPS, toca Compartir y elige **Añadir a pantalla de inicio**.
+- **Windows (Chrome/Edge):** abre la dirección HTTPS y usa el botón `Instalar app` o el icono de instalación de la barra de direcciones.
+
+## Sobre el historial y la memoria
+Wist sigue guardando conversaciones y notas en el almacenamiento local del navegador. Eso significa que los datos se quedan en ese dispositivo y navegador; no se sincronizan automáticamente con otros dispositivos. Si borras los datos del navegador, podrías perder ese historial.
+
+## Actualizar Wist más adelante
+Cuando cambies `index.html` o los iconos, aumenta el nombre de caché en `sw.js` (por ejemplo, `wist-pwa-v2`) para que los dispositivos descarguen la versión nueva.

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="Wist, tu IA de bolsillo que funciona localmente.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/wist-192.png">
+  <link rel="apple-touch-icon" href="icons/wist-192.png">
+  <title>Wist — IA de bolsillo</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101116; --panel:#191b23; --panel2:#222530; --text:#f5f5f7; --muted:#a6a8b5; --yellow:#ffd84d; --line:#303340; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 15% 0%,#292515 0,transparent 30%),var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; display:flex; justify-content:center; }
+    .app { width:min(850px,100%); min-height:100vh; display:flex; flex-direction:column; padding:18px; gap:14px; }
+    header { display:flex; align-items:center; gap:12px; padding:8px 2px 14px; border-bottom:1px solid var(--line); }
+    .logo { width:46px;height:46px;border-radius:15px;background:var(--yellow);color:#171717;display:grid;place-items:center;font-size:25px;font-weight:900; }
+    h1 { font-size:21px; margin:0; letter-spacing:.3px; }
+    .subtitle { color:var(--muted); font-size:13px; margin:0; }
+    .status { margin-left:auto; color:#b8e6a5; font-size:12px; white-space:nowrap; }
+    .install-app { border:0; border-radius:10px; padding:8px 10px; background:var(--yellow); color:#171717; font-weight:800; font-size:12px; }
+    .install-app[hidden] { display:none; }
+    #chat { flex:1; display:flex; flex-direction:column; gap:12px; padding:6px 0 18px; }
+    .msg { max-width:86%; padding:12px 15px; border-radius:17px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .wist { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:5px; }
+    .you { align-self:flex-end; background:var(--yellow); color:#171717; border-bottom-right-radius:5px; }
+    .tag { display:block; font-size:11px; opacity:.72; margin-bottom:4px; font-weight:700; }
+    .quick { display:flex; flex-wrap:wrap; gap:8px; }
+    button { font:inherit; cursor:pointer; }
+    .quick button { border:1px solid var(--line); background:var(--panel); color:var(--text); padding:9px 12px; border-radius:999px; font-size:13px; }
+    .quick button:hover { border-color:var(--yellow); }
+    form { display:flex; gap:9px; padding:10px; background:var(--panel); border:1px solid var(--line); border-radius:18px; position:sticky; bottom:8px; }
+    textarea { resize:none; flex:1; min-width:0; max-height:130px; background:transparent; color:var(--text); border:0; outline:0; font:inherit; padding:9px 5px; }
+    #send { border:0; border-radius:13px; background:var(--yellow); color:#171717; font-weight:800; padding:0 17px; }
+    .tools { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:12px; }
+    .tools button { color:var(--muted); background:transparent; border:0; text-decoration:underline; }
+    footer { color:var(--muted); text-align:center; font-size:11px; padding:0 0 6px; }
+    .layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:14px; flex:1; min-height:0; }
+    .sidebar { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:180px; }
+    .side-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:750; font-size:13px; }
+    .side-head button, .new-chat { background:var(--yellow); color:#171717; border:0; border-radius:10px; padding:7px 9px; font-size:12px; font-weight:750; }
+    #historyList { display:flex; flex-direction:column; gap:6px; overflow:auto; }
+    .history-item { text-align:left; width:100%; border:1px solid transparent; background:var(--panel2); color:var(--text); border-radius:10px; padding:9px; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .history-item.active { border-color:var(--yellow); }
+    .history-item small { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+    .chat-panel { display:flex; flex-direction:column; gap:12px; min-width:0; min-height:50vh; }
+    .memory-note { font-size:11px; color:var(--muted); padding:0 3px; }
+    .typing { display:flex; align-items:center; gap:5px; min-width:66px; padding:15px 16px; }
+    .typing .dot { width:7px; height:7px; border-radius:50%; background:var(--yellow); opacity:.45; animation:typingBounce 1s infinite ease-in-out; }
+    .typing .dot:nth-child(2) { animation-delay:.15s; }
+    .typing .dot:nth-child(3) { animation-delay:.3s; }
+    @keyframes typingBounce { 0%,60%,100% { transform:translateY(0); opacity:.4; } 30% { transform:translateY(-5px); opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .typing .dot { animation:none; opacity:1; } }
+    @media (max-width:650px) { .app{padding:12px;gap:12px}.layout{grid-template-columns:1fr;gap:10px}.sidebar{min-height:auto;padding:9px}.sidebar .side-head{font-size:12px}#historyList{flex-direction:row;overflow-x:auto;padding-bottom:3px}.history-item{min-width:145px;max-width:190px}.chat-panel{min-height:55vh}.msg{max-width:94%}.status{font-size:11px}.logo{width:42px;height:42px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo">W</div>
+      <div>
+        <h1>Wist</h1>
+        <p class="subtitle">Tu IA de bolsillo · versión 0.1</p>
+      </div>
+      <div class="status">● En línea local</div>
+      <button id="installButton" class="install-app" type="button" hidden>Instalar app</button>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="side-head"><span>Conversaciones</span><button id="newChat" type="button">+ Nueva</button></div>
+        <div id="historyList"></div>
+        <div class="memory-note">Se guardan en este navegador, sin pagar ni crear una cuenta.</div>
+        <button id="clearAll" type="button" class="new-chat">Borrar todo el historial</button>
+      </aside>
+      <section class="chat-panel">
+        <section id="chat" aria-live="polite"></section>
+        <div class="quick" aria-label="Ideas para empezar">
+          <button data-prompt="¿Qué puedes hacer?">¿Qué puedes hacer?</button>
+          <button data-prompt="Ayúdame a estudiar">Ayúdame a estudiar</button>
+          <button data-prompt="Cuéntame un chiste">Cuéntame un chiste</button>
+          <button data-prompt="¿Cómo te llamas?">¿Cómo te llamas?</button>
+        </div>
+        <form id="form">
+          <textarea id="input" rows="1" placeholder="Escríbele a Wist..." aria-label="Mensaje para Wist"></textarea>
+          <button id="send" type="submit">Enviar ➤</button>
+        </form>
+        <div class="tools"><span>Sin API · memoria local en este navegador</span><button id="clear" type="button">Limpiar chat actual</button></div>
+      </section>
+    </div>
+    <footer>Wist 0.3 · Proyecto personal</footer>
+  </main>
+
+  <script>
+    const chat = document.querySelector("#chat");
+    const form = document.querySelector("#form");
+    const input = document.querySelector("#input");
+    const historyList = document.querySelector("#historyList");
+    const STORAGE_KEY = "wist_chats_v1";
+    let chats = loadChats();
+    let activeChatId = null;
+    let conversation = [];
+
+    function loadChats() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(data) ? data : [];
+      } catch(e) { return []; }
+    }
+    function saveChats() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, 50))); }
+      catch(e) { alert("El almacenamiento del navegador está lleno. Borra conversaciones antiguas para liberar espacio."); }
+    }
+    function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+    function currentChat() { return chats.find(c => c.id === activeChatId); }
+    function makeChat() {
+      const c = { id:newId(), title:"Nueva conversación", updated:Date.now(), messages:[{role:"assistant",text:"¡Ey! Soy Wist, tu asistente de bolsillo. 😎\\n\\nPuedo guardar tus conversaciones y algunas notas en este navegador. No necesito una API ni una suscripción."}] };
+      chats.unshift(c); activeChatId=c.id; conversation=[];
+      saveChats(); renderHistory(); renderChat();
+    }
+    function renderHistory() {
+      historyList.replaceChildren();
+      chats.sort((a,b) => b.updated-a.updated);
+      chats.forEach(c => {
+        const button=document.createElement("button");
+        button.className="history-item"+(c.id===activeChatId?" active":"");
+        button.type="button";
+        const title=document.createElement("span");
+        title.textContent=c.title || "Conversación";
+        const date=document.createElement("small");
+        date.textContent=new Date(c.updated).toLocaleDateString();
+        button.append(title,date);
+        button.addEventListener("click",()=>openChat(c.id));
+        historyList.appendChild(button);
+      });
+    }
+    function renderChat() {
+      chat.replaceChildren();
+      const c=currentChat();
+      if (!c) return;
+      c.messages.forEach(m=>addMessage(m.text,m.role==="user"?"you":"wist",false));
+      chat.scrollTop=chat.scrollHeight;
+    }
+    function openChat(id) {
+      activeChatId=id;
+      const c=currentChat();
+      conversation=(c?.messages || []).map(m=>({role:m.role==="user"?"user":"assistant",text:m.text}));
+      renderHistory(); renderChat();
+    }
+    function persistMessage(role,text) {
+      const c=currentChat(); if(!c) return;
+      c.messages.push({role,text}); c.updated=Date.now();
+      if(c.title==="Nueva conversación" && role==="user") c.title=text.slice(0,30)+(text.length>30?"…":"");
+      saveChats(); renderHistory();
+    }
+    function addMessage(text, who, scroll=true) {
+      const bubble = document.createElement("div");
+      bubble.className = "msg " + who;
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = who === "you" ? "TÚ" : "WIST";
+      bubble.append(tag, document.createTextNode(text));
+      chat.appendChild(bubble);
+      if(scroll) bubble.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    const normalize = (s) => s.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const hasAny = (s, words) => words.some(word => s.includes(word));
+
+    function showTyping() {
+      const bubble = document.createElement("div");
+      bubble.className = "msg wist typing";
+      bubble.setAttribute("aria-label", "Wist está escribiendo");
+      bubble.setAttribute("role", "status");
+      for (let i = 0; i < 3; i++) {
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        bubble.appendChild(dot);
+      }
+      chat.appendChild(bubble);
+      bubble.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return bubble;
+    }
+
+    function reply(raw) {
+      const text = raw.trim();
+      const msg = normalize(text);
+      if (!text) return "Escríbeme algo y lo intentamos.";
+
+      conversation.push({ role: "user", text });
+      const previous = conversation.slice(0, -1).filter(m => m.role === "user").slice(-4);
+      let answer = "";
+
+      if (/^(hola|hey|buenas|buenos dias|buenas tardes|buenas noches|que tal|ey)\b/.test(msg)) {
+        answer = "¡Ey! Qué bueno tenerte por aquí 😎. ¿Qué tienes en mente hoy?";
+      } else if (hasAny(msg, ["como te llamas", "tu nombre", "quien eres"])) {
+        answer = "Soy Wist, tu asistente de bolsillo. Mi estilo es amistoso, directo y paciente. Todavía estoy aprendiendo: esta versión usa respuestas programadas, no un modelo de IA avanzado.";
+      } else if (hasAny(msg, ["que puedes hacer", "para que sirves", "tus funciones", "que sabes hacer"])) {
+        answer = "Por ahora puedo conversar sobre algunos temas, ayudarte a organizar una tarea, darte ideas, contar un chiste y resolver operaciones matemáticas sencillas. Si me preguntas algo que no reconozco, te lo diré en vez de inventar una respuesta.";
+      } else if (hasAny(msg, ["gracias", "te lo agradezco", "muchas gracias"])) {
+        answer = "¡Con gusto! Me alegra que te sirva. ¿Quieres que sigamos con algo más?";
+      } else if (hasAny(msg, ["estoy triste", "me siento mal", "tuve un mal dia", "dia horrible", "estoy frustrado", "estoy frustrada"])) {
+        answer = "Vaya, siento que estés pasando por eso. Si quieres, cuéntame qué pasó y lo hablamos con calma. No tienes que resolverlo todo de una vez.";
+      } else if (hasAny(msg, ["estoy feliz", "me fue bien", "lo logre", "lo consegui", "estoy emocionado", "estoy emocionada"])) {
+        answer = "¡Eso suena genial! 🎉 Cuéntame qué pasó, quiero entender qué salió tan bien.";
+      } else if (hasAny(msg, ["chiste", "hazme reir", "algo gracioso"])) {
+        const jokes = [
+          "¿Por qué el programador confundió Halloween con Navidad? Porque OCT 31 = DEC 25. 👨‍💻",
+          "Mi computadora estaba cansada… tenía demasiadas ventanas abiertas. 😂",
+          "¿Qué le dijo un bit al otro? Nos vemos en el bus."
+        ];
+        answer = jokes[Math.floor(Math.random() * jokes.length)];
+      } else if (hasAny(msg, ["estudia", "estudiar", "tarea", "deber", "examen", "asignacion"])) {
+        answer = "¡Vamos paso a paso! Dime la materia y copia aquí las instrucciones o la pregunta. Te explicaré qué tienes que hacer y te ayudaré a resolverlo sin complicarlo.";
+      } else if (hasAny(msg, ["programar", "codigo", "javascript", "html", "roblox", "lua"])) {
+        answer = "¡Vamos con programación! 🧑‍💻 Cuéntame qué quieres construir y qué está pasando ahora. Lo dividimos en pasos pequeños y te explico para qué sirve cada parte del código.";
+      } else if (hasAny(msg, ["idea", "no se que hacer", "no se que crear", "estoy aburrido", "estoy aburrida"])) {
+        answer = "Podemos inventar algo, mejorar un proyecto, aprender una habilidad o resolver una pequeña misión. ¿Prefieres algo creativo, tecnológico o divertido?";
+      } else if (hasAny(msg, ["como me llamo", "recuerdas mi nombre"])) {
+        let saved = "";
+        try { saved = localStorage.getItem("wist_user_name") || ""; } catch(e) {}
+        answer = saved ? "Me dijiste que te llamas " + saved + ". Si eso cambió, puedes decírmelo." : "Todavía no sé tu nombre. Si quieres, escribe «Me llamo ...» y trataré de guardarlo en este navegador.";
+      } else if (msg.startsWith("me llamo ")) {
+        const name = text.slice(9).trim();
+        try { localStorage.setItem("wist_user_name", name); } catch(e) {}
+        answer = "¡Mucho gusto, " + name + "! Intentaré recordar ese nombre en este navegador.";
+      } else if (hasAny(msg, ["recuerda que", "acuérdate de", "acuerdate de"])) {
+        const memory = text.replace(/^(recuerda que|acuérdate de|acuerdate de)\s*/i, "").trim();
+        if (memory) {
+          try {
+            const memories = JSON.parse(localStorage.getItem("wist_memories") || "[]");
+            memories.push(memory);
+            localStorage.setItem("wist_memories", JSON.stringify(memories.slice(-20)));
+            answer = "Lo guardaré en este navegador: «" + memory + "». Puedes borrar los datos del navegador para eliminarlo. No es una memoria inteligente, solo una nota guardada.";
+          } catch(e) {
+            answer = "No pude guardar esa nota en este navegador. Puedes intentarlo de nuevo.";
+          }
+        } else answer = "¿Qué quieres que guarde? Escribe, por ejemplo: «Recuerda que prefiero explicaciones cortas».";
+      } else if (hasAny(msg, ["que recuerdas", "mis recuerdos", "que has guardado"])) {
+        try {
+          const memories = JSON.parse(localStorage.getItem("wist_memories") || "[]");
+          answer = memories.length ? "Estas son las notas que guardé en este navegador:\n• " + memories.join("\n• ") : "Todavía no has guardado notas. Prueba con «Recuerda que prefiero respuestas cortas».";
+        } catch(e) { answer = "No pude leer las notas guardadas."; }
+      } else if (hasAny(msg, ["como estas", "que haces", "como va todo"])) {
+        answer = "Todo listo por aquí, preparado para ayudarte. 😎 ¿Y tú qué tal? ¿En qué andas?";
+      } else if (hasAny(msg, ["te quiero", "eres el mejor", "me caes bien"])) {
+        answer = "¡Gracias por la buena onda! Me alegra que Wist te esté resultando útil. Vamos a seguir mejorándolo.";
+      } else if (hasAny(msg, ["ayuda", "no entiendo", "explicame", "explica"])) {
+        answer = "Claro. Puedo explicarlo de una forma más sencilla y por partes. Dime qué parte te confunde o pega aquí el texto que quieres entender.";
+      } else {
+        const math = msg.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*([+\-*/x])\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+        if (math) {
+          const a = Number(math[1].replace(",", ".")), op = math[2], b = Number(math[3].replace(",", "."));
+          if ((op === "/" && b === 0)) answer = "No se puede dividir entre cero.";
+          else {
+            const result = op === "+" ? a+b : op === "-" ? a-b : (op === "*" || op === "x") ? a*b : a/b;
+            answer = "Vamos a calcularlo: " + a + " " + op + " " + b + " = " + result + ".";
+          }
+        } else if (msg.endsWith("?")) {
+          answer = "Buena pregunta. En esta versión todavía no tengo conocimientos generales como ChatGPT, así que no quiero inventarte una respuesta. Podemos mejorarme añadiendo reglas para este tema. ¿Puedes darme un poco más de contexto?";
+        } else {
+          answer = "Te leo. ¿Puedes contarme un poco más sobre lo que necesitas? Así puedo intentar ayudarte mejor. Por ahora funciono con patrones y respuestas preparadas, así que algunas frases todavía se me escapan.";
+        }
+      }
+
+      conversation.push({ role: "assistant", text: answer });
+      return answer;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(text, "you");
+      persistMessage("user", text);
+      input.value = "";
+      input.style.height = "auto";
+      const typingBubble = showTyping();
+      const response = reply(text);
+      window.setTimeout(() => {
+        if (!document.body.contains(typingBubble)) return;
+        typingBubble.remove();
+        addMessage(response, "wist");
+        persistMessage("assistant", response);
+      }, 650 + Math.min(response.length * 8, 1100));
+    });
+
+    document.querySelectorAll("[data-prompt]").forEach(button => {
+      button.addEventListener("click", () => {
+        input.value = button.dataset.prompt;
+        form.requestSubmit();
+      });
+    });
+
+    document.querySelector("#clear").addEventListener("click", () => {
+      const c=currentChat(); if(!c) return;
+      c.messages=[{role:"assistant",text:"Chat limpiado. ¡Empezamos de nuevo! ¿Qué necesitas?"}];
+      c.updated=Date.now(); conversation=[];
+      saveChats(); renderHistory(); renderChat();
+    });
+    document.querySelector("#newChat").addEventListener("click", makeChat);
+    document.querySelector("#clearAll").addEventListener("click", () => {
+      if (!confirm("¿Borrar todas las conversaciones guardadas en este navegador? Esta acción no se puede deshacer.")) return;
+      chats=[]; activeChatId=null; conversation=[];
+      try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+      makeChat();
+    });
+
+    if (chats.length) openChat(chats[0].id); else makeChat();
+
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 130) + "px";
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey && window.innerWidth > 520) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+  </script>
+
+  <script>
+    // Registro del service worker: permite abrir Wist sin conexión tras la primera visita.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("No se pudo registrar el modo sin conexión:", err);
+        });
+      });
+    }
+
+    // El navegador decide cuándo ofrece la instalación.
+    let wistInstallPrompt = null;
+    const installButton = document.getElementById("installButton");
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      wistInstallPrompt = event;
+      if (installButton) installButton.hidden = false;
+    });
+
+    if (installButton) {
+      installButton.addEventListener("click", async () => {
+        if (!wistInstallPrompt) {
+          alert("Si no aparece la instalación, abre el menú del navegador y busca «Instalar Wist» o «Añadir a pantalla de inicio».");
+          return;
+        }
+        wistInstallPrompt.prompt();
+        await wistInstallPrompt.userChoice;
+        wistInstallPrompt = null;
+        installButton.hidden = true;
+      });
+    }
+
+    window.addEventListener("appinstalled", () => {
+      if (installButton) installButton.hidden = true;
+    });
+  </script>
+
+</body>
+</html>
